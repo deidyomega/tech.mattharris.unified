@@ -1,0 +1,13 @@
+@page "/yorke/challenges/new"
+@page "/yorke/challenges/{Slug}/edit"
+
+<PageTitle>Yorke Challenge Edit</PageTitle>
+
+<h1>Yorke Challenge Edit Page!</h1>
+
+
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+    private bool IsNew => Slug is null;
+}
