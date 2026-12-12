@@ -1,6 +1,64 @@
-@page "/Contact"
+@page "/contact"
+@using System.ComponentModel.DataAnnotations
+@using Web.Data
+@inject AppDb Db
+@inject NavigationManager Nav
 
 <PageTitle>Contact</PageTitle>
 
-<h1>Contact Page!</h1>
+<h1>Contact</h1>
 
+@if (Sent)
+{
+    <p>Thanks! Your message is on its way.</p>
+}
+else
+{
+    <EditForm Model="Model" FormName="contact" OnValidSubmit="SaveAsync" Enhance>
+        <DataAnnotationsValidator />
+
+        <label>Name <InputText @bind-Value="Model!.Name" /></label>
+        <ValidationMessage For="() => Model!.Name" />
+
+        <label>Email <InputText type="email" @bind-Value="Model!.Email" /></label>
+        <ValidationMessage For="() => Model!.Email" />
+
+        <label>Organization (optional) <InputText @bind-Value="Model!.Organization" /></label>
+
+        <label>Message <InputTextArea rows="6" @bind-Value="Model!.Message" /></label>
+        <ValidationMessage For="() => Model!.Message" />
+
+        <button type="submit">Send</button>
+    </EditForm>
+}
+
+@code {
+    [SupplyParameterFromForm]
+    private ContactForm? Model { get; set; }
+
+    [SupplyParameterFromQuery]
+    private bool Sent { get; set; }
+
+    protected override void OnInitialized() => Model ??= new();
+
+    private async Task SaveAsync()
+    {
+        Db.ContactMessages.Add(new ContactMessage
+        {
+            Name = Model!.Name,
+            Email = Model.Email,
+            Organization = string.IsNullOrWhiteSpace(Model.Organization) ? null : Model.Organization,
+            Message = Model.Message,
+        });
+        await Db.SaveChangesAsync();
+        Nav.NavigateTo("/contact?sent=true");
+    }
+
+    private sealed class ContactForm
+    {
+        [Required, MaxLength(200)] public string Name { get; set; } = "";
+        [Required, MaxLength(254), EmailAddress] public string Email { get; set; } = "";
+        [MaxLength(200)] public string? Organization { get; set; }
+        [Required, MaxLength(5000)] public string Message { get; set; } = "";
+    }
+}
